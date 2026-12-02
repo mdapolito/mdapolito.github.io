@@ -443,6 +443,13 @@
     font-size: 13px;
   }
 
+  #griddlejack #wb-receipt-text {
+    width: 100%;
+    margin-top: 6px;
+    padding: 8px;
+    font: 13px/1.5 ui-monospace, monospace;
+  }
+
   #griddlejack .wb-leaderboard {
     margin-top: 20px;
     padding-top: 12px;
@@ -619,8 +626,9 @@
         <p class="wb-recap-score"><span>Total Daily Score:</span> <strong id="wb-recap-points"></strong></p>
       </section>
       <div id="wb-receipt-actions" class="wb-receipt-actions" hidden>
-        <button id="wb-share-receipt" class="wb-button wb-primary cursor-interaction" type="button" disabled>Share receipt</button>
-        <p id="wb-share-status" role="status"></p>
+        <button id="wb-copy-receipt" class="wb-button wb-primary cursor-interaction" type="button" disabled>Copy receipt</button>
+        <p id="wb-copy-status" role="status"></p>
+        <textarea id="wb-receipt-text" aria-label="Receipt text" rows="8" readonly hidden></textarea>
       </div>
       <section id="wb-leaderboard" class="wb-leaderboard" aria-labelledby="wb-leaderboard-title" hidden>
         <h3 id="wb-leaderboard-title">Today’s scores</h3>
@@ -5967,9 +5975,11 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
   const recapPoints = root.querySelector("#wb-recap-points");
   const recapHands = root.querySelector("#wb-recap-hands");
   const receiptActions = root.querySelector("#wb-receipt-actions");
-  const shareReceipt = root.querySelector("#wb-share-receipt");
-  const shareStatus = root.querySelector("#wb-share-status");
-  let receiptFile;
+  const copyReceipt = root.querySelector("#wb-copy-receipt");
+  const copyStatus = root.querySelector("#wb-copy-status");
+  const receiptTextField = root.querySelector("#wb-receipt-text");
+  let receiptImage;
+  let receiptText = "";
   let receiptRequest = 0;
   const scoresEndpoint = root.dataset.scoresEndpoint;
   const leaderboard = root.querySelector("#wb-leaderboard");
@@ -6290,11 +6300,11 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     recap.hidden = !complete;
     if (complete) renderRecap(playedOn, won * winBonus + earned);
     else recapHands.replaceChildren();
-    prepareReceiptShare(complete);
+    prepareReceiptCopy(complete);
     renderLeaderboard(complete);
   }
 
-  async function makeReceiptFile(date) {
+  async function makeReceiptImage() {
     const images = new Map();
     const rows = [...recapHands.children].map(row => {
       const tiles = [...row.querySelectorAll(".wb-recap-pancake")].map(tile => {
@@ -6390,47 +6400,70 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     drawing.fillText(scoreText, width - padding, ruleBottom + 33);
     const png = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
     if (!png) throw new Error("Couldn’t create the receipt image.");
-    return new File([png], `griddlejack-${date}.png`, { type: "image/png" });
+    return png;
   }
 
-  async function prepareReceiptShare(complete) {
+  async function prepareReceiptCopy(complete) {
     const request = ++receiptRequest;
     receiptActions.hidden = !complete;
-    shareReceipt.disabled = true;
-    shareStatus.textContent = "";
-    receiptFile = null;
+    copyReceipt.disabled = true;
+    copyStatus.textContent = "";
+    receiptTextField.hidden = true;
+    receiptTextField.value = "";
+    receiptImage = null;
+    receiptText = "";
     if (!complete) return;
+    const rows = [...recapHands.children].map(row => {
+      if (row.querySelector(".wb-recap-bust")) return "🟤 Bust";
+      const tiles = row.querySelectorAll(".wb-recap-pancake").length;
+      const outcome = row.querySelector(".wb-recap-outcome")?.textContent;
+      const line = tiles ? "🥞".repeat(tiles) : row.firstElementChild.textContent;
+      return outcome ? `${line} ${outcome}` : line;
+    });
+    receiptText = [
+      `Griddlejack · ${recapDate.textContent}`,
+      ...rows,
+      `Total Daily Score: ${recapPoints.textContent}`
+    ].join("\n");
     try {
-      const file = await makeReceiptFile(state.date);
+      const image = await makeReceiptImage();
       if (request !== receiptRequest) return;
-      receiptFile = file;
-      shareReceipt.disabled = false;
+      receiptImage = image;
     } catch {
-      if (request === receiptRequest) shareStatus.textContent = "Couldn’t prepare the receipt image.";
+      // The spoiler-free text is ready even when the image cannot be rendered.
+    } finally {
+      if (request === receiptRequest) copyReceipt.disabled = false;
     }
   }
 
-  shareReceipt.addEventListener("click", async () => {
-    const file = receiptFile;
-    if (!file) return;
-    const files = [file];
+  copyReceipt.addEventListener("click", async () => {
+    const request = receiptRequest;
+    const text = receiptText;
+    if (!text) return;
     try {
-      if (navigator.share && navigator.canShare?.({ files })) {
-        await navigator.share({ title: "Griddlejack daily receipt", files });
+      if (receiptImage && typeof ClipboardItem === "function" && navigator.clipboard?.write) {
+        await navigator.clipboard.write([new ClipboardItem({
+          "image/png": receiptImage,
+          "text/plain": new Blob([text], { type: "text/plain" })
+        })]);
+        if (request === receiptRequest) copyStatus.textContent = "Receipt copied.";
         return;
       }
-    } catch (error) {
-      if (error.name === "AbortError") return;
+    } catch {
+      // Try text when the browser declines image clipboard access.
     }
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = file.name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    shareStatus.textContent = "Receipt downloaded.";
+    if (request !== receiptRequest) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (request === receiptRequest) copyStatus.textContent = "Receipt text copied.";
+    } catch {
+      if (request !== receiptRequest) return;
+      receiptTextField.value = text;
+      receiptTextField.hidden = false;
+      receiptTextField.focus();
+      receiptTextField.select();
+      copyStatus.textContent = "Copy the selected receipt text.";
+    }
   });
 
   function storeScorePost() {
