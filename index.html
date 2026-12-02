@@ -70,6 +70,10 @@
       outline: 2px solid var(--accent);
       outline-offset: 3px;
     }
+
+    #misc a {
+      color: var(--accent);
+    }
   </style>
 </head>
 <body>
@@ -82,7 +86,9 @@
     </div>
     <section role="tabpanel" id="research" aria-labelledby="research-tab"></section>
     <section role="tabpanel" id="publications" aria-labelledby="publications-tab" hidden></section>
-    <section role="tabpanel" id="misc" aria-labelledby="misc-tab" hidden></section>
+    <section role="tabpanel" id="misc" aria-labelledby="misc-tab" hidden>
+      <p><a href="./games/griddlejack.html">Play Griddlejack</a></p>
+    </section>
   </main>
   <script>
     const tablist = document.querySelector('[role="tablist"]');
