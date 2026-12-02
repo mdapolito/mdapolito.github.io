@@ -3,17 +3,118 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Michael Dapolito | Research</title>
+  <title>Michael Dapolito</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --background: #faf9f6;
+      --text: #231f1d;
+      --muted: #625b55;
+      --line: #dad5cf;
+      --accent: #275650;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #191917;
+        --text: #f3efe9;
+        --muted: #bdb5ad;
+        --line: #4b4540;
+        --accent: #9bd2c7;
+      }
+    }
+
+    body {
+      box-sizing: border-box;
+      max-width: 52rem;
+      margin: 0 auto;
+      padding: clamp(3rem, 12vw, 7rem) clamp(1.25rem, 5vw, 2.75rem) 2rem;
+      background: var(--background);
+      color: var(--text);
+      font-family: system-ui, sans-serif;
+    }
+
+    h1 {
+      margin: 0 0 clamp(2rem, 6vw, 3rem);
+      font: 400 clamp(2.65rem, 8vw, 4.75rem)/1.04 Georgia, serif;
+      letter-spacing: -0.045em;
+    }
+
+    [role="tablist"] {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 clamp(1rem, 5vw, 2.5rem);
+      border-bottom: 1px solid var(--line);
+    }
+
+    [role="tab"] {
+      padding: 0.7rem 0;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font: 550 1rem/1.4 system-ui, sans-serif;
+    }
+
+    [role="tab"]:hover,
+    [role="tab"][aria-selected="true"] {
+      color: var(--accent);
+    }
+
+    [role="tab"][aria-selected="true"] {
+      border-bottom-color: currentColor;
+    }
+
+    [role="tab"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+  </style>
 </head>
 <body>
-  <h1>Michael Dapolito</h1>
-  <p>I develop optical microscopes to study quantum materials at the nanoscale.</p>
+  <main>
+    <h1>Michael Dapolito</h1>
+    <div role="tablist" aria-label="Website sections">
+      <button type="button" role="tab" id="research-tab" aria-controls="research" aria-selected="true">Research</button>
+      <button type="button" role="tab" id="publications-tab" aria-controls="publications" aria-selected="false" tabindex="-1">Publications</button>
+      <button type="button" role="tab" id="misc-tab" aria-controls="misc" aria-selected="false" tabindex="-1">Misc.</button>
+    </div>
+    <section role="tabpanel" id="research" aria-labelledby="research-tab"></section>
+    <section role="tabpanel" id="publications" aria-labelledby="publications-tab" hidden></section>
+    <section role="tabpanel" id="misc" aria-labelledby="misc-tab" hidden></section>
+  </main>
+  <script>
+    const tablist = document.querySelector('[role="tablist"]');
+    const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
 
-  <h2>Publications</h2>
-  <ul>
-    <li><a href="https://arxiv.org/abs/2605.28987">Quantum Light Nano-Imaging</a></li>
-    <li><a href="https://www.nature.com/articles/s41565-023-01488-y">Infrared nano-imaging of Dirac magnetoexcitons in graphene</a></li>
-  </ul>
-  <p><a href="https://scholar.google.com/citations?user=_AeIfGEAAAAJ">Full publication list on Google Scholar</a></p>
+    function selectTab(selectedTab) {
+      for (const tab of tabs) {
+        const selected = tab === selectedTab;
+        tab.setAttribute('aria-selected', selected);
+        tab.tabIndex = selected ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+      }
+    }
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => selectTab(tab));
+    }
+
+    tablist.addEventListener('keydown', (event) => {
+      const index = tabs.indexOf(event.target);
+      const nextIndex = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[event.key];
+
+      if (index === -1 || nextIndex === undefined) return;
+      event.preventDefault();
+      selectTab(tabs[nextIndex]);
+      tabs[nextIndex].focus();
+    });
+  </script>
 </body>
 </html>
