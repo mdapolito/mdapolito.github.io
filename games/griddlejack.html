@@ -431,6 +431,63 @@
     font-size: 23px;
   }
 
+  #griddlejack .wb-receipt-actions {
+    max-width: 370px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  #griddlejack .wb-receipt-actions p:not(:empty) {
+    margin-top: 6px;
+    color: var(--wb-soft);
+    font-size: 13px;
+  }
+
+  #griddlejack .wb-leaderboard {
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid var(--wb-rule);
+    font-size: 13px;
+  }
+
+  #griddlejack .wb-leaderboard h3 {
+    margin: 0 0 6px;
+    font: 700 19px/1.3 Georgia, serif;
+  }
+
+  #griddlejack .wb-score-form { margin-bottom: 10px; }
+
+  #griddlejack .wb-score-entry {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 5px 0;
+  }
+
+  #griddlejack .wb-score-entry input {
+    flex: 1 1 120px;
+    min-width: 0;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  #griddlejack .wb-score-note { color: var(--wb-soft); }
+
+  #griddlejack .wb-score-list { padding-left: 1.8em; }
+
+  #griddlejack .wb-score-list li {
+    padding: 5px 0;
+    border-bottom: 1px solid var(--wb-rule);
+  }
+
+  #griddlejack .wb-score-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+
   #griddlejack .wb-recap-hands {
     display: grid;
     gap: 5px;
@@ -488,7 +545,7 @@
 </head>
 <body>
 <main>
-<div id="griddlejack">
+<div id="griddlejack" data-scores-endpoint="">
   <section class="wb-table" aria-labelledby="wb-title">
     <header class="wb-header">
       <h2 id="wb-title">Griddlejack</h2>
@@ -560,6 +617,23 @@
         </div>
         <ol id="wb-recap-hands" class="wb-recap-hands" role="list"></ol>
         <p class="wb-recap-score"><span>Total Daily Score:</span> <strong id="wb-recap-points"></strong></p>
+      </section>
+      <div id="wb-receipt-actions" class="wb-receipt-actions" hidden>
+        <button id="wb-share-receipt" class="wb-button wb-primary cursor-interaction" type="button" disabled>Share receipt</button>
+        <p id="wb-share-status" role="status"></p>
+      </div>
+      <section id="wb-leaderboard" class="wb-leaderboard" aria-labelledby="wb-leaderboard-title" hidden>
+        <h3 id="wb-leaderboard-title">Today’s scores</h3>
+        <form id="wb-score-form" class="wb-score-form" hidden>
+          <label for="wb-display-name">Display name</label>
+          <div class="wb-score-entry">
+            <input id="wb-display-name" type="text" required maxlength="24" autocomplete="off" aria-describedby="wb-name-note">
+            <button class="wb-button wb-primary cursor-interaction" type="submit">Post score</button>
+          </div>
+          <p id="wb-name-note" class="wb-score-note">Your display name and score will be public.</p>
+        </form>
+        <p id="wb-score-message" class="wb-score-note" role="status"></p>
+        <ol id="wb-score-list" class="wb-score-list" hidden></ol>
       </section>
       <footer class="wb-scoring">
         <p>© 2026 Michael Dapolito</p>
@@ -5892,6 +5966,21 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
   const recapDate = root.querySelector("#wb-recap-date");
   const recapPoints = root.querySelector("#wb-recap-points");
   const recapHands = root.querySelector("#wb-recap-hands");
+  const receiptActions = root.querySelector("#wb-receipt-actions");
+  const shareReceipt = root.querySelector("#wb-share-receipt");
+  const shareStatus = root.querySelector("#wb-share-status");
+  let receiptFile;
+  let receiptRequest = 0;
+  const scoresEndpoint = root.dataset.scoresEndpoint;
+  const leaderboard = root.querySelector("#wb-leaderboard");
+  const scoreForm = root.querySelector("#wb-score-form");
+  const displayName = root.querySelector("#wb-display-name");
+  const postScore = scoreForm.querySelector("button");
+  const scoreMessage = root.querySelector("#wb-score-message");
+  const scoreList = root.querySelector("#wb-score-list");
+  const scorePostKey = "griddlejack:score-post";
+  let leaderboardDay = "";
+  let scorePost;
 
   function countHand(values) {
     const minimum = values.reduce((sum, value) => sum + value, 0);
@@ -5990,7 +6079,8 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
   }
 
   function recordResult(result, wordPoints = 0) {
-    state.results = [...state.results, { result, wordPoints, wordLength: state.word.length }];
+    const play = { hits: state.hand.length - 2, word: state.word, selected: state.selected };
+    state.results = [...state.results, { result, wordPoints, wordLength: state.word.length, play }];
   }
 
   function arrangeCards(word, selection) {
@@ -6200,7 +6290,240 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     recap.hidden = !complete;
     if (complete) renderRecap(playedOn, won * winBonus + earned);
     else recapHands.replaceChildren();
+    prepareReceiptShare(complete);
+    renderLeaderboard(complete);
   }
+
+  async function makeReceiptFile(date) {
+    const images = new Map();
+    const rows = [...recapHands.children].map(row => {
+      const tiles = [...row.querySelectorAll(".wb-recap-pancake")].map(tile => {
+        // The shared image uses the same artwork as the on-page receipt.
+        const background = getComputedStyle(tile).backgroundImage;
+        if (!images.has(background)) {
+          const image = new Image();
+          image.src = background.replace(/^url\(["']?|["']?\)$/g, "");
+          images.set(background, image);
+        }
+        return images.get(background);
+      });
+      const outcome = row.querySelector(".wb-recap-outcome");
+      return {
+        tiles,
+        text: row.firstElementChild.textContent,
+        outcome: outcome?.textContent ?? "",
+        outcomeColor: outcome ? getComputedStyle(outcome).color : ""
+      };
+    });
+    const dateText = recapDate.textContent;
+    const scoreText = recapPoints.textContent;
+    const title = root.querySelector("#wb-title").textContent;
+    const colors = getComputedStyle(recap);
+    const paper = colors.getPropertyValue("--wb-receipt-paper").trim();
+    const ink = colors.getPropertyValue("--wb-ink").trim();
+    const accent = colors.getPropertyValue("--wb-red").trim();
+    const rule = colors.getPropertyValue("--wb-rule").trim();
+    await Promise.all([...images.values()].map(image => image.decode()));
+
+    const width = 370;
+    const padding = 24;
+    const rowsTop = 118;
+    const lineHeight = 29;
+    const ruleBottom = rowsTop + rows.length * lineHeight + 3;
+    const height = ruleBottom + 58;
+    const scale = 3;
+    const canvas = document.createElement("canvas");
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const drawing = canvas.getContext("2d");
+    if (!drawing) throw new Error("Couldn’t create the receipt image.");
+    drawing.scale(scale, scale);
+
+    drawing.fillStyle = paper;
+    drawing.beginPath();
+    drawing.moveTo(0, 5);
+    for (let x = 5; x <= width; x += 5) drawing.lineTo(x, x % 10 ? 0 : 5);
+    for (let x = width; x >= 0; x -= 5) drawing.lineTo(x, height - (x % 10 ? 0 : 5));
+    drawing.closePath();
+    drawing.fill();
+
+    drawing.fillStyle = accent;
+    drawing.textAlign = "center";
+    drawing.font = "bold 32px Georgia, serif";
+    drawing.fillText(title, width / 2, 49);
+    drawing.fillStyle = ink;
+    drawing.font = "bold 12px monospace";
+    drawing.fillText("DAILY RECEIPT", width / 2, 70);
+    drawing.font = "13px monospace";
+    drawing.fillText(dateText, width / 2, 89);
+
+    drawing.strokeStyle = rule;
+    drawing.setLineDash([3, 3]);
+    drawing.beginPath();
+    drawing.moveTo(padding, 105);
+    drawing.lineTo(width - padding, 105);
+    drawing.moveTo(padding, ruleBottom);
+    drawing.lineTo(width - padding, ruleBottom);
+    drawing.stroke();
+
+    for (const [index, row] of rows.entries()) {
+      const y = rowsTop + index * lineHeight;
+      row.tiles.forEach((image, tile) => drawing.drawImage(image, padding + tile * 27, y, 24, 24));
+      if (!row.tiles.length) {
+        drawing.textAlign = "left";
+        drawing.fillStyle = ink;
+        drawing.font = "13px monospace";
+        drawing.fillText(row.text, padding, y + 17);
+      }
+      drawing.textAlign = "right";
+      drawing.fillStyle = row.outcomeColor || ink;
+      drawing.font = "bold 13px monospace";
+      drawing.fillText(row.outcome, width - padding, y + 17);
+    }
+
+    drawing.textAlign = "left";
+    drawing.fillStyle = ink;
+    drawing.fillText("Total Daily Score:", padding, ruleBottom + 33);
+    drawing.textAlign = "right";
+    drawing.fillStyle = accent;
+    drawing.font = "bold 23px monospace";
+    drawing.fillText(scoreText, width - padding, ruleBottom + 33);
+    const png = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    if (!png) throw new Error("Couldn’t create the receipt image.");
+    return new File([png], `griddlejack-${date}.png`, { type: "image/png" });
+  }
+
+  async function prepareReceiptShare(complete) {
+    const request = ++receiptRequest;
+    receiptActions.hidden = !complete;
+    shareReceipt.disabled = true;
+    shareStatus.textContent = "";
+    receiptFile = null;
+    if (!complete) return;
+    try {
+      const file = await makeReceiptFile(state.date);
+      if (request !== receiptRequest) return;
+      receiptFile = file;
+      shareReceipt.disabled = false;
+    } catch {
+      if (request === receiptRequest) shareStatus.textContent = "Couldn’t prepare the receipt image.";
+    }
+  }
+
+  shareReceipt.addEventListener("click", async () => {
+    const file = receiptFile;
+    if (!file) return;
+    const files = [file];
+    try {
+      if (navigator.share && navigator.canShare?.({ files })) {
+        await navigator.share({ title: "Griddlejack daily receipt", files });
+        return;
+      }
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    shareStatus.textContent = "Receipt downloaded.";
+  });
+
+  function storeScorePost() {
+    try {
+      localStorage.setItem(scorePostKey, JSON.stringify(scorePost));
+    } catch {
+      // The current page can still submit when storage is unavailable.
+    }
+  }
+
+  function renderScores(payload) {
+    scoreList.replaceChildren(...payload.scores.map(({ name, score }) => {
+      const row = document.createElement("li");
+      const line = document.createElement("div");
+      line.className = "wb-score-line";
+      const player = document.createElement("span");
+      player.textContent = name;
+      const points = document.createElement("strong");
+      points.textContent = score;
+      line.append(player, points);
+      row.append(line);
+      return row;
+    }));
+    scoreList.hidden = !payload.scores.length;
+  }
+
+  async function renderLeaderboard(complete) {
+    leaderboard.hidden = !complete || !scoresEndpoint;
+    if (leaderboard.hidden || leaderboardDay === state.date) return;
+
+    const playedOn = state.date;
+    leaderboardDay = playedOn;
+    try {
+      scorePost = JSON.parse(localStorage.getItem(scorePostKey));
+    } catch {
+      scorePost = null;
+    }
+    if (scorePost?.day !== playedOn) scorePost = null;
+    const alreadyPosted = !!scorePost?.posted;
+    const canPost = !state.useOriginalValues && state.results.every(hand => hand.play) && !alreadyPosted;
+    scoreForm.hidden = !canPost;
+    scoreList.hidden = true;
+    scoreMessage.textContent = alreadyPosted ? "Your score is posted." :
+      canPost ? "" : "Finish a new daily run to post a score.";
+    try {
+      const response = await fetch(scoresEndpoint);
+      if (!response.ok) throw new Error();
+      const payload = await response.json();
+      if (!leaderboard.hidden && state.date === playedOn && payload.day === playedOn &&
+          !!scorePost?.posted === alreadyPosted) renderScores(payload);
+    } catch {
+      if (!leaderboard.hidden && state.date === playedOn && !scoreMessage.textContent) {
+        scoreMessage.textContent = "Today’s scores couldn’t be loaded.";
+      }
+    }
+  }
+
+  scoreForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (scoreForm.hidden || postScore.disabled || refreshDay()) return;
+    const name = displayName.value.trim();
+    if (!name) {
+      scoreMessage.textContent = "Enter a display name to post your score.";
+      displayName.focus();
+      return;
+    }
+    const day = state.date;
+    try {
+      scorePost ??= { day, runId: crypto.randomUUID() };
+      storeScorePost();
+      postScore.disabled = true;
+      const response = await fetch(scoresEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ day, name, runId: scorePost.runId, plays: state.results.map(hand => hand.play) })
+      });
+      const payload = await response.json();
+      if (state.date !== day) return;
+      if (!response.ok) {
+        scoreMessage.textContent = payload.error || "Your score couldn’t be posted.";
+        return;
+      }
+      scorePost.posted = true;
+      storeScorePost();
+      scoreForm.hidden = true;
+      scoreMessage.textContent = "Your score is posted.";
+      renderScores(payload);
+    } catch {
+      if (state.date === day) scoreMessage.textContent = "Your score couldn’t be posted. Try again.";
+    } finally {
+      postScore.disabled = false;
+    }
+  });
 
   function render() {
     const hand = countCards(state.hand);
