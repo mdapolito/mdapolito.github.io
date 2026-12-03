@@ -147,27 +147,25 @@
   }
 
   #griddlejack .wb-house-caption {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
+    display: grid;
+    gap: 2px;
     width: fit-content;
+    max-width: 100%;
     margin: 0 auto;
     padding: 3px 8px;
     border-radius: 4px;
     background: var(--wb-cream);
   }
 
-  #griddlejack .wb-house h3 {
-    margin: 0;
-    color: var(--wb-ink);
-    font: 700 13px/1.3 system-ui, sans-serif;
-  }
-
   #griddlejack #wb-house-total {
     color: var(--wb-soft);
     font-size: 13px;
     font-variant-numeric: tabular-nums;
+  }
+
+  #griddlejack #wb-house-word {
+    color: var(--wb-ink);
+    font: 600 13px/1.3 system-ui, sans-serif;
   }
 
   #griddlejack .wb-house-cards {
@@ -552,7 +550,7 @@
 </head>
 <body>
 <main>
-<div id="griddlejack" data-scores-endpoint="https://griddlejack-scores.griddlejack-leaderboard.workers.dev/scores">
+<div id="griddlejack" data-scores-endpoint="https://griddlejack-scores.griddlejack-leaderboard.workers.dev/scores/house-words">
   <section class="wb-table" aria-labelledby="wb-title">
     <header class="wb-header">
       <h2 id="wb-title">Griddlejack</h2>
@@ -561,7 +559,7 @@
         <h3 id="wb-instructions-title">How to play</h3>
         <p><strong>Hit</strong> to draw a tile. If all your tiles total more than 21, you bust.</p>
         <p><strong>Stand</strong> to play a word of at least two letters. Only the tiles in your word count against the house.</p>
-        <p>The house draws below 17 and scores all its tiles. You win if your word beats that total or the house busts.</p>
+        <p>The house draws below 18, then plays its highest-scoring word of at least two letters. You win if your word beats theirs, the house busts, or it can’t make a word.</p>
         <p>Each played word earns its score plus 1 point per letter. Busts earn zero. Your Total Daily Score adds 11 points per win to your Daily Word Score.</p>
         <p id="wb-ace-rule">An ace (★) can be any letter.</p>
       </section>
@@ -571,7 +569,6 @@
       <div>
         <p id="wb-day" class="wb-day"></p>
         <p id="wb-progress" class="wb-progress" aria-live="polite"></p>
-        <p id="wb-original-values" class="wb-day" hidden>This saved run uses the original tile values.</p>
       </div>
       <div class="wb-run-score">
         <div><strong id="wb-wins">0</strong><span>Wins</span></div>
@@ -580,10 +577,10 @@
     </div>
 
     <div class="wb-booth">
-      <section class="wb-house" aria-labelledby="wb-house-title">
+      <section class="wb-house" aria-label="House">
         <div class="wb-house-caption">
-          <h3 id="wb-house-title">House</h3>
           <p id="wb-house-total"></p>
+          <p id="wb-house-word" hidden></p>
         </div>
         <div id="wb-house-cards" class="wb-house-cards" role="group" aria-label="House cards"></div>
       </section>
@@ -5905,13 +5902,14 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     previousWord = previousWord.slice(0, Number.parseInt(entry[0], 16)) + entry.slice(1);
     dictionary.add(previousWord);
   }
+  const houseWordsByLength = new Map();
   const limit = 21;
-  const houseStand = 17;
+  const houseStand = 18;
   const dailyHands = 5;
   const winBonus = 11;
   const gameId = "griddlejack";
-  const storageKey = "griddlejack:daily-run";
-  const saveVersion = 8;
+  const storageKey = "griddlejack:house-words:daily-run";
+  const saveVersion = 9;
   const wild = "*";
   const easternDate = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"
@@ -5925,7 +5923,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
   const letterRanks = Object.fromEntries(
     letterGroups.flatMap((group, rank) => [...group].map(letter => [letter, rank]))
   );
-  const reducedPointsByRank = [0, 1, 2, 2, 2, 3, 3, 4, 4, 5, 6];
+  const reducedPointsByRank = [0, 1, 2, 2, 2, 2, 2, 3, 3, 4, 5];
   const copies = {
     A: 9, B: 2, C: 2, D: 4, E: 12, F: 2, G: 3, H: 2, I: 9,
     J: 1, K: 1, L: 4, M: 2, N: 6, O: 8, P: 2, Q: 1, R: 6,
@@ -5953,10 +5951,10 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
   const total = root.querySelector("#wb-total");
   const totalLabel = root.querySelector("#wb-total-label");
   const houseTotal = root.querySelector("#wb-house-total");
+  const houseWord = root.querySelector("#wb-house-word");
   const houseCards = root.querySelector("#wb-house-cards");
   const day = root.querySelector("#wb-day");
   const progress = root.querySelector("#wb-progress");
-  const originalValues = root.querySelector("#wb-original-values");
   const wins = root.querySelector("#wb-wins");
   const points = root.querySelector("#wb-points");
   const meter = root.querySelector("#wb-meter-fill");
@@ -5986,7 +5984,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
   const postScore = scoreForm.querySelector("button");
   const scoreMessage = root.querySelector("#wb-score-message");
   const scoreList = root.querySelector("#wb-score-list");
-  const scorePostKey = "griddlejack:score-post";
+  const scorePostKey = "griddlejack:house-words:score-post";
   let leaderboardDay = "";
   let scorePost;
 
@@ -5996,13 +5994,12 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     return { soft, total: minimum + (soft ? 10 : 0) };
   }
 
-  function tilePoints(letter, useOriginalValues = state.useOriginalValues) {
-    const rank = letterRanks[letter];
-    return useOriginalValues ? rank : reducedPointsByRank[rank];
+  function tilePoints(letter) {
+    return reducedPointsByRank[letterRanks[letter]];
   }
 
-  function countCards(letters, useOriginalValues = state.useOriginalValues) {
-    return countHand([...letters].map(letter => tilePoints(letter, useOriginalValues)));
+  function countCards(letters) {
+    return countHand([...letters].map(tilePoints));
   }
 
   function currentDay() {
@@ -6034,7 +6031,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     return items[Math.floor(random() * items.length)];
   }
 
-  function deal(date, results = [], useOriginalValues = false) {
+  function deal(date, results = []) {
     const random = handRandom(date, results.length + 1);
     // Keep the deck's relative odds among rank pairs that allow a playable opener.
     const candidates = choose(openersByCardPair, random);
@@ -6049,11 +6046,11 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     return {
       game: gameId,
       version: saveVersion,
-      useOriginalValues,
       date,
       results,
       hand,
       house: shuffled.slice(-2),
+      housePlay: null,
       stock: shuffled.slice(0, -2),
       phase: "playing",
       word: "",
@@ -6064,20 +6061,75 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
   let state = deal(currentDay());
   let draftCards = [];
 
-  function fitsWord(word, selection, hand = state.hand) {
+  function fitsWord(word, selection, hand) {
     return selection.length === word.length &&
       selection.every((index, position) => hand[index] === wild || hand[index] === word[position]);
   }
 
-  function score(selection, hand = state.hand, useOriginalValues = state.useOriginalValues) {
-    return countHand(selection.map(index => tilePoints(hand[index], useOriginalValues))).total;
+  function score(selection, hand) {
+    return countHand(selection.map(index => tilePoints(hand[index]))).total;
   }
 
-  function drawHouse() {
-    while (countCards(state.house).total < houseStand) {
-      state.house += state.stock.at(-1);
-      state.stock = state.stock.slice(0, -1);
+  function drawHouse(run) {
+    while (countCards(run.house).total < houseStand) {
+      run.house += run.stock.at(-1);
+      run.stock = run.stock.slice(0, -1);
     }
+  }
+
+  function houseWordIndex(length) {
+    if (!houseWordsByLength.has(length)) {
+      const signatures = new Map();
+      for (const word of dictionary) {
+        if (word.length !== length) continue;
+        const signature = [...word].sort().join("");
+        if (!signatures.has(signature)) signatures.set(signature, word);
+      }
+      houseWordsByLength.set(length, signatures);
+    }
+
+    return houseWordsByLength.get(length);
+  }
+
+  function houseWordFor(tiles) {
+    const signatures = houseWordIndex(tiles.length);
+    if (tiles[0] !== wild) return signatures.get(tiles) ?? "";
+
+    // In sorted order, the remaining tiles must be a subsequence of the word.
+    const required = tiles.replace(/^\*+/, "");
+    for (const [signature, word] of signatures) {
+      let matched = 0;
+      for (const letter of signature) {
+        if (letter === required[matched]) matched++;
+      }
+      if (matched === required.length) return word;
+    }
+    return "";
+  }
+
+  function bestHousePlay(hand) {
+    const handTotal = countCards(hand).total;
+    if (handTotal > limit) return { word: "", points: handTotal };
+
+    const letters = [...hand].sort();
+    const candidates = [];
+    function collect(start, tiles) {
+      if (tiles.length >= 2) candidates.push({ tiles, points: countCards(tiles).total });
+      if (tiles.length === 11) return;
+
+      for (let index = start; index < letters.length; index++) {
+        if (index === start || letters[index] !== letters[index - 1]) {
+          collect(index + 1, tiles + letters[index]);
+        }
+      }
+    }
+    collect(0, "");
+    candidates.sort((left, right) => right.points - left.points || right.tiles.length - left.tiles.length);
+    for (const { tiles, points } of candidates) {
+      const word = houseWordFor(tiles);
+      if (word) return { word, points };
+    }
+    return { word: "", points: 0 };
   }
 
   function resultFor(earned, dealer) {
@@ -6114,7 +6166,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
 
     function matchFrom(start) {
       if (selection.length === word.length) {
-        const earned = score(selection);
+        const earned = score(selection, state.hand);
         if (earned > bestTotal) {
           const ordered = arrangeCards(word, selection);
           if (ordered) {
@@ -6156,7 +6208,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     });
 
     wordPoints.textContent = playable && selection?.length >= 2 && !input.value.includes("?")
-      ? `${score(selection)} points`
+      ? `${score(selection, state.hand)} points`
       : "";
   }
 
@@ -6219,27 +6271,35 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     }
     houseCards.replaceChildren(...faces);
 
-    const showing = visible[0] === wild ? "1/11" : tilePoints(visible[0]);
-    const house = countCards(visible);
-    if (reveal) {
-      houseTotal.textContent = house.total > limit ? `Bust at ${house.total}` : `Total ${house.total}`;
+    houseWord.textContent = "";
+    if (!reveal) {
+      const showing = visible[0] === wild ? "1/11" : tilePoints(visible[0]);
+      houseTotal.textContent = `House showing ${showing}`;
+    } else if (!state.housePlay) {
+      houseTotal.textContent = "House didn’t play";
     } else {
-      houseTotal.textContent = `Showing ${showing}`;
+      const { word, points } = state.housePlay;
+      const handTotal = countCards(visible).total;
+      houseTotal.textContent = `House hand total: ${handTotal}${handTotal > limit ? " (bust)" : ""}`;
+      if (handTotal <= limit) houseWord.textContent = `House played word: ${word || "None"} · ${points} points`;
     }
+    houseWord.hidden = !houseWord.textContent;
   }
 
   function showResult() {
-    const earned = score(state.selected);
-    const dealer = countCards(state.house).total;
+    const earned = score(state.selected, state.hand);
+    const { word: houseWord, points: dealer } = state.housePlay;
     const wordScore = `${state.word} scores ${earned}.`;
     const { result, wordPoints } = state.results.at(-1);
     root.dataset.result = result;
     if (dealer > limit) {
       status.textContent = `You win. ${wordScore} The house busts at ${dealer}.`;
+    } else if (!houseWord) {
+      status.textContent = `You win. ${wordScore} The house couldn’t make a word.`;
     } else if (result === "push") {
-      status.textContent = `Push. ${state.word} and the house both score ${earned}.`;
+      status.textContent = `Push. ${state.word} and ${houseWord} both score ${earned}.`;
     } else {
-      status.textContent = `${result === "win" ? "You win." : "House wins."} ${wordScore} House scores ${dealer}.`;
+      status.textContent = `${result === "win" ? "You win." : "House wins."} ${wordScore} The house plays ${houseWord} for ${dealer}.`;
     }
     status.textContent += ` +${wordPoints} word points.`;
   }
@@ -6286,7 +6346,6 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     const won = state.results.filter(hand => hand.result === "win").length;
     const earned = state.results.reduce((sum, hand) => sum + (hand.wordPoints ?? 0), 0);
     day.textContent = playedOn;
-    originalValues.hidden = !state.useOriginalValues;
     wins.textContent = won;
     points.textContent = earned;
     const handNumber = state.results.length + (playable ? 1 : 0);
@@ -6386,7 +6445,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     }
     if (scorePost?.day !== playedOn) scorePost = null;
     const alreadyPosted = !!scorePost?.posted;
-    const canPost = !state.useOriginalValues && state.results.every(hand => hand.play) && !alreadyPosted;
+    const canPost = state.results.every(hand => hand.play) && !alreadyPosted;
     scoreForm.hidden = !canPost;
     scoreList.hidden = true;
     scoreMessage.textContent = canPost || alreadyPosted ? "" : "Finish a new daily run to post a score.";
@@ -6493,26 +6552,16 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     }
   }
 
-  function validSavedResult(hand, legacy) {
+  function validSavedResult(hand) {
     if (!["win", "loss", "push"].includes(hand?.result)) return false;
-    const { result, wordLength } = hand;
-    if (wordLength === 0 ? result !== "loss" :
-        wordLength !== undefined && (!Number.isInteger(wordLength) || wordLength < 2 || wordLength > 11)) return false;
-
-    if (legacy && result !== "win") return hand.dailyPoints === 0;
-    const wordPoints = legacy ? hand.dailyPoints : hand.wordPoints;
-    if (wordLength === 0) return wordPoints === 0;
-    if (wordPoints === null) return !legacy && result !== "win";
-    return Number.isInteger(wordPoints) && wordPoints >= 4 && wordPoints <= limit + 11;
+    const { result, wordLength, wordPoints } = hand;
+    if (wordLength === 0) return result === "loss" && wordPoints === 0;
+    return Number.isInteger(wordLength) && wordLength >= 2 && wordLength <= 11 &&
+      Number.isInteger(wordPoints) && wordPoints >= 4 && wordPoints <= limit + 11;
   }
 
   function restore(saved) {
-    const knownGame = saved?.game === gameId || saved?.game === "scrabblejack";
-    const legacy = saved?.version === 5 || (knownGame && saved.version === 6);
-    const originalSave = legacy || (knownGame && saved.version === 7);
-    const compatible = originalSave || (knownGame && saved.version === saveVersion &&
-      typeof saved.useOriginalValues === "boolean");
-    if (!compatible || saved.date !== state.date ||
+    if (saved?.game !== gameId || saved.version !== saveVersion || saved.date !== state.date ||
         typeof saved.hand !== "string" || typeof saved.house !== "string" ||
         typeof saved.stock !== "string" || typeof saved.word !== "string" ||
         !/^[A-Z*]{2,13}$/.test(saved.hand) || !/^[A-Z*]+$/.test(saved.stock) ||
@@ -6520,60 +6569,39 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
         saved.hand.length + saved.house.length + saved.stock.length !== rankDeck.length) return;
 
     if (!Array.isArray(saved.results) || saved.results.length > dailyHands ||
-        [...saved.results].some(hand => !validSavedResult(hand, legacy))) return;
+        [...saved.results].some(hand => !validSavedResult(hand))) return;
 
     const ranks = [...(saved.hand + saved.house + saved.stock)].map(letter => letterRanks[letter]);
     if (ranks.sort((left, right) => left - right).some((rank, index) => rank !== rankDeck[index])) return;
 
-    // Finish a resumed run on the scale it started with.
-    const useOriginalValues = originalSave || saved.useOriginalValues;
-    const handTotal = countCards(saved.hand, useOriginalValues).total;
+    const handTotal = countCards(saved.hand).total;
     const lastResult = saved.results.at(-1);
-    let finalWordPoints = 0;
-    if (saved.phase !== "playing" && lastResult?.wordLength !== undefined &&
-        lastResult.wordLength !== saved.word.length) return;
+    let housePlay = null;
+    if (saved.phase !== "playing" && lastResult?.wordLength !== saved.word.length) return;
     if (saved.phase !== "stood" && saved.house.length !== 2) return;
     if (saved.phase === "bust") {
-      if (handTotal <= limit || countCards(saved.hand.slice(0, -1), useOriginalValues).total >= limit ||
-          saved.word || saved.selected.length || lastResult?.result !== "loss" ||
-          (!legacy && lastResult.wordPoints !== 0)) return;
+      if (handTotal <= limit || countCards(saved.hand.slice(0, -1)).total >= limit ||
+          saved.word || saved.selected.length || lastResult?.result !== "loss" || lastResult.wordPoints !== 0) return;
     } else if (saved.phase === "stood") {
-      const houseTotal = countCards(saved.house, useOriginalValues).total;
+      const houseTotal = countCards(saved.house).total;
       if (houseTotal < houseStand ||
-          (saved.house.length > 2 && countCards(saved.house.slice(0, -1), useOriginalValues).total >= houseStand)) return;
+          (saved.house.length > 2 && countCards(saved.house.slice(0, -1)).total >= houseStand)) return;
       const selection = saved.selected;
-      // Restore completed plays even if the dictionary changed since they were scored.
       if (handTotal > limit || !/^[A-Z]{2,11}$/.test(saved.word) || selection.length !== saved.word.length ||
           new Set(selection).size !== selection.length ||
           [...selection].some(index => !Number.isInteger(index) || index < 0 || index >= saved.hand.length) ||
           !fitsWord(saved.word, selection, saved.hand)) return;
-      const wordScore = score(selection, saved.hand, useOriginalValues);
-      const result = resultFor(wordScore, houseTotal);
-      finalWordPoints = wordScore + saved.word.length;
-      const savedPoints = legacy ? lastResult?.dailyPoints : lastResult?.wordPoints;
-      const expectedPoints = legacy && result !== "win" ? 0 : finalWordPoints;
-      if (lastResult?.result !== result || savedPoints !== expectedPoints) return;
+
+      housePlay = bestHousePlay(saved.house);
+      const wordScore = score(selection, saved.hand);
+      if (lastResult.result !== resultFor(wordScore, housePlay.points) ||
+          lastResult.wordPoints !== wordScore + saved.word.length) return;
     } else if (saved.phase !== "playing" || handTotal > limit || saved.word || saved.selected.length ||
                saved.results.length >= dailyHands) {
       return;
     }
 
-    const restored = { ...saved, game: gameId, version: saveVersion, useOriginalValues };
-    if (legacy) {
-      // Older saves recorded word points only for wins and kept the latest played word.
-      restored.results = saved.results.map(({ result, dailyPoints, wordLength }) => ({
-        result,
-        wordPoints: result === "win" || wordLength === 0 ? dailyPoints : null,
-        wordLength
-      }));
-      if (saved.phase !== "playing") {
-        restored.results[restored.results.length - 1] = {
-          result: lastResult.result,
-          wordPoints: finalWordPoints,
-          wordLength: saved.word.length
-        };
-      }
-    }
+    const restored = { ...saved, housePlay };
     if (JSON.stringify(state) === JSON.stringify(restored)) return;
     state = restored;
     input.value = "";
@@ -6623,7 +6651,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
       message = "Replace each ? with a letter for the ace.";
     } else if (!/^[A-Za-z]{2,11}$/.test(draft)) {
       message = "Enter a word of at least two letters.";
-    } else if (draftCards === null || !fitsWord(word, draftCards)) {
+    } else if (draftCards === null || !fitsWord(word, draftCards, state.hand)) {
       message = "Use only the cards in your hand, once per card.";
     } else if (!dictionary.has(word)) {
       message = "That word isn’t in the game’s word list.";
@@ -6638,9 +6666,10 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     state.phase = "stood";
     state.word = word;
     state.selected = draftCards;
-    drawHouse();
-    const wordScore = score(state.selected);
-    const result = resultFor(wordScore, countCards(state.house).total);
+    drawHouse(state);
+    state.housePlay = bestHousePlay(state.house);
+    const wordScore = score(state.selected, state.hand);
+    const result = resultFor(wordScore, state.housePlay.points);
     recordResult(result, wordScore + word.length);
     render();
     save();
@@ -6656,7 +6685,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
 
   next.addEventListener("click", () => {
     if (refreshDay() || state.phase === "playing" || state.results.length === dailyHands) return;
-    state = deal(state.date, state.results, state.useOriginalValues);
+    state = deal(state.date, state.results);
     input.value = "";
     draftCards = [];
     render();
