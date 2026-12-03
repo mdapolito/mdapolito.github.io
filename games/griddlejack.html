@@ -62,15 +62,130 @@
     font-size: 13px;
   }
 
-  #griddlejack .wb-instructions { margin-top: 10px; }
+  #griddlejack .wb-instructions { margin-top: 16px; }
 
-  #griddlejack .wb-instructions h3 {
-    margin: 0 0 4px;
+  #griddlejack .wb-example {
+    overflow: hidden;
+    border: 1px solid var(--wb-rule);
+    border-radius: 9px;
+    background: #fffaf0;
     color: var(--wb-ink);
-    font: 700 13px/1.4 system-ui, sans-serif;
   }
 
-  #griddlejack .wb-instructions p + p { margin-top: 4px; }
+  #griddlejack .wb-instructions h3 {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin: 0;
+    padding: 11px 13px 9px;
+    border-bottom: 1px solid var(--wb-rule);
+    font: 700 20px/1.1 Georgia, serif;
+  }
+
+  #griddlejack .wb-instructions h3 span {
+    color: var(--wb-soft);
+    font: 500 12px/1.3 system-ui, sans-serif;
+  }
+
+  #griddlejack .wb-example-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #griddlejack .wb-example-step { padding: 12px 13px 13px; }
+  #griddlejack .wb-example-step + .wb-example-step { border-left: 1px solid var(--wb-rule); }
+
+  #griddlejack .wb-example-step h4 {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    margin: 0;
+    font-size: 14px;
+  }
+
+  #griddlejack .wb-example-action {
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #f5e3ca;
+    color: var(--wb-red);
+  }
+
+  #griddlejack #wb-ace-rule {
+    display: block;
+    color: var(--wb-soft);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  #griddlejack .wb-example-tiles {
+    display: flex;
+    align-items: end;
+    gap: 3px;
+    margin: 7px 0 6px;
+  }
+
+  #griddlejack .wb-example-tile {
+    display: flex;
+    flex: 0 0 32px;
+    flex-direction: column;
+    align-items: center;
+    height: 48px;
+    background: var(--wb-pancake) center bottom / 32px 32px no-repeat;
+    color: var(--wb-ink);
+    text-shadow: 0 1px 0 #ffe0a4;
+    font: 700 18px/31px Georgia, serif;
+  }
+
+  #griddlejack .wb-example-tile small {
+    color: var(--wb-soft);
+    text-shadow: none;
+    font: 600 12px/16px system-ui, sans-serif;
+  }
+
+  #griddlejack .wb-example-plus {
+    width: 12px;
+    color: var(--wb-red);
+    text-align: center;
+    font: 700 15px/32px system-ui, sans-serif;
+  }
+
+  #griddlejack .wb-example-drawn small { color: var(--wb-red); }
+
+  #griddlejack .wb-example-score {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-weight: 650;
+  }
+
+  #griddlejack .wb-example-score strong { font-size: 19px; }
+  #griddlejack .wb-example-score strong span { color: var(--wb-soft); font-size: 13px; }
+
+  #griddlejack .wb-header .wb-example-rule {
+    margin-top: 2px;
+    color: var(--wb-soft);
+    font-size: 12px;
+  }
+
+  #griddlejack .wb-example-result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 9px;
+    padding: 8px 13px;
+    border-top: 1px solid var(--wb-rule);
+    background: #e7eddf;
+    color: #2c4e32;
+    font-size: 13px;
+  }
+
+  #griddlejack .wb-example-result b { white-space: nowrap; }
+
+  #griddlejack .wb-rules { margin-top: 8px; font-size: 13px; }
+  #griddlejack .wb-rules summary { color: var(--wb-red); font-weight: 600; }
+  #griddlejack .wb-rules p { margin-top: 4px; }
 
   #griddlejack .wb-booth {
     --wb-far-edge: clamp(112px, 20vw, 132px);
@@ -537,6 +652,22 @@
   #griddlejack footer p + p { margin-top: 4px; }
   #griddlejack footer a { color: var(--wb-red); }
 
+  @media (width > 500px) {
+    #griddlejack .wb-example-step {
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+    }
+  }
+
+  @media (max-width: 500px) {
+    #griddlejack .wb-example-steps { grid-template-columns: 1fr; }
+    #griddlejack .wb-example-step + .wb-example-step {
+      border-top: 1px solid var(--wb-rule);
+      border-left: 0;
+    }
+  }
+
   @media (max-width: 420px) {
     #griddlejack .wb-actions { flex: 1 1 100%; }
     #griddlejack .wb-actions button { flex: 1; }
@@ -556,12 +687,48 @@
       <h2 id="wb-title">Griddlejack</h2>
       <p>A daily blackjack word game. Play five hands and build high-scoring words to beat the house.</p>
       <section class="wb-instructions" aria-labelledby="wb-instructions-title">
-        <h3 id="wb-instructions-title">How to play</h3>
-        <p><strong>Hit</strong> to draw a tile. If all your tiles total more than 21, you bust.</p>
-        <p><strong>Stand</strong> to play a word of at least two letters. Only the tiles in your word count against the house.</p>
-        <p>The house draws below 18, then plays its highest-scoring word of at least two letters. You win if your word beats theirs, the house busts, or it can’t make a word.</p>
-        <p>Each played word earns its score plus 1 point per letter. Busts earn zero. Your Total Daily Score adds 11 points per win to your Daily Word Score.</p>
-        <p id="wb-ace-rule">An ace (★) can be any letter.</p>
+        <div class="wb-example">
+          <h3 id="wb-instructions-title">How to play <span>Example hand</span></h3>
+          <div class="wb-example-steps">
+            <div class="wb-example-step">
+              <h4><span class="wb-example-action">Hit</span> Draw a tile</h4>
+              <p class="wb-example-tiles" role="img" aria-label="W worth 5, A worth 2, T worth 2, G worth 3, plus a drawn H worth 5">
+                <span class="wb-example-tile"><small>5</small>W</span>
+                <span class="wb-example-tile"><small>2</small>A</span>
+                <span class="wb-example-tile"><small>2</small>T</span>
+                <span class="wb-example-tile"><small>3</small>G</span>
+                <span class="wb-example-plus" aria-hidden="true">+</span>
+                <span class="wb-example-tile wb-example-drawn"><small>5</small>H</span>
+              </p>
+              <p class="wb-example-score">Hand total <strong>17 <span>/ 21</span></strong></p>
+              <p class="wb-example-rule">Add up all your tiles. Over 21 is a bust.</p>
+            </div>
+            <div class="wb-example-step">
+              <h4>
+                <span class="wb-example-action">Stand</span>
+                <span>Play a word <small id="wb-ace-rule">(an ace (★) can be any letter)</small></span>
+              </h4>
+              <p class="wb-example-tiles" role="img" aria-label="WHAT, made of W worth 5, H worth 5, A worth 2, and T worth 2">
+                <span class="wb-example-tile"><small>5</small>W</span>
+                <span class="wb-example-tile"><small>5</small>H</span>
+                <span class="wb-example-tile"><small>2</small>A</span>
+                <span class="wb-example-tile"><small>2</small>T</span>
+              </p>
+              <p class="wb-example-score">Word score <strong>14</strong></p>
+              <p class="wb-example-rule">Count only the tiles you use in the word.</p>
+            </div>
+          </div>
+          <div class="wb-example-result">
+            <strong>You win</strong>
+            <p>Your <b>WHAT · 14</b> beats the house’s <b>JAM · 11</b>.</p>
+          </div>
+        </div>
+        <details class="wb-rules">
+          <summary class="cursor-interaction">More rules and scoring</summary>
+          <p>Tap tiles or type a word of at least two letters, then Stand.</p>
+          <p>The house draws below 18, then plays its highest-scoring word of at least two letters. You win if your word beats theirs, the house busts, or it can’t make a word.</p>
+          <p>Each played word earns its score plus 1 point per letter. Busts earn zero. Your Total Daily Score adds 11 points per win to your Daily Word Score.</p>
+        </details>
       </section>
     </header>
 
@@ -629,6 +796,7 @@
       </div>
       <section id="wb-leaderboard" class="wb-leaderboard" aria-labelledby="wb-leaderboard-title" hidden>
         <h3 id="wb-leaderboard-title">Today’s customers</h3>
+        <p id="wb-score-prompt" class="wb-score-note">Finish today’s run to see the scores.</p>
         <form id="wb-score-form" class="wb-score-form" hidden>
           <label for="wb-display-name">Display name</label>
           <div class="wb-score-entry">
@@ -5979,6 +6147,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
   let receiptText = "";
   const scoresEndpoint = root.dataset.scoresEndpoint;
   const leaderboard = root.querySelector("#wb-leaderboard");
+  const scorePrompt = root.querySelector("#wb-score-prompt");
   const scoreForm = root.querySelector("#wb-score-form");
   const displayName = root.querySelector("#wb-display-name");
   const postScore = scoreForm.querySelector("button");
@@ -6433,8 +6602,17 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
   }
 
   async function renderLeaderboard(complete) {
-    leaderboard.hidden = !complete || !scoresEndpoint;
-    if (leaderboard.hidden || leaderboardDay === state.date) return;
+    leaderboard.hidden = !scoresEndpoint;
+    scorePrompt.hidden = complete;
+    if (leaderboard.hidden) return;
+    if (!complete) {
+      leaderboardDay = "";
+      scoreForm.hidden = true;
+      scoreList.hidden = true;
+      scoreMessage.textContent = "";
+      return;
+    }
+    if (leaderboardDay === state.date) return;
 
     const playedOn = state.date;
     leaderboardDay = playedOn;
@@ -6453,10 +6631,10 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
       const response = await fetch(scoresEndpoint);
       if (!response.ok) throw new Error();
       const payload = await response.json();
-      if (!leaderboard.hidden && state.date === playedOn && payload.day === playedOn &&
+      if (leaderboardDay === playedOn && state.date === playedOn && payload.day === playedOn &&
           !!scorePost?.posted === alreadyPosted) renderScores(payload);
     } catch {
-      if (!leaderboard.hidden && state.date === playedOn && !scoreMessage.textContent) {
+      if (leaderboardDay === playedOn && state.date === playedOn && !scoreMessage.textContent) {
         scoreMessage.textContent = "Today’s scores couldn’t be loaded.";
       }
     }
@@ -6482,7 +6660,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
         body: JSON.stringify({ day, name, runId: scorePost.runId, plays: state.results.map(hand => hand.play) })
       });
       const payload = await response.json();
-      if (state.date !== day) return;
+      if (state.date !== day || leaderboardDay !== day) return;
       if (!response.ok) {
         scoreMessage.textContent = payload.error || "Your score couldn’t be posted.";
         return;
@@ -6493,7 +6671,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
       scoreMessage.textContent = "";
       renderScores(payload);
     } catch {
-      if (state.date === day) scoreMessage.textContent = "Your score couldn’t be posted. Try again.";
+      if (state.date === day && leaderboardDay === day) scoreMessage.textContent = "Your score couldn’t be posted. Try again.";
     } finally {
       postScore.disabled = false;
     }
