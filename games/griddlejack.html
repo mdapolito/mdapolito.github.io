@@ -631,7 +631,7 @@
         <textarea id="wb-receipt-text" aria-label="Receipt text" rows="10" readonly hidden></textarea>
       </div>
       <section id="wb-leaderboard" class="wb-leaderboard" aria-labelledby="wb-leaderboard-title" hidden>
-        <h3 id="wb-leaderboard-title">Today’s scores</h3>
+        <h3 id="wb-leaderboard-title">Today’s customers</h3>
         <form id="wb-score-form" class="wb-score-form" hidden>
           <label for="wb-display-name">Display name</label>
           <div class="wb-score-entry">
@@ -6389,8 +6389,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     const canPost = !state.useOriginalValues && state.results.every(hand => hand.play) && !alreadyPosted;
     scoreForm.hidden = !canPost;
     scoreList.hidden = true;
-    scoreMessage.textContent = alreadyPosted ? "Your score is posted." :
-      canPost ? "" : "Finish a new daily run to post a score.";
+    scoreMessage.textContent = canPost || alreadyPosted ? "" : "Finish a new daily run to post a score.";
     try {
       const response = await fetch(scoresEndpoint);
       if (!response.ok) throw new Error();
@@ -6432,7 +6431,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
       scorePost.posted = true;
       storeScorePost();
       scoreForm.hidden = true;
-      scoreMessage.textContent = "Your score is posted.";
+      scoreMessage.textContent = "";
       renderScores(payload);
     } catch {
       if (state.date === day) scoreMessage.textContent = "Your score couldn’t be posted. Try again.";
