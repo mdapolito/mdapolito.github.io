@@ -556,14 +556,14 @@
   <section class="wb-table" aria-labelledby="wb-title">
     <header class="wb-header">
       <h2 id="wb-title">Griddlejack</h2>
-      <p>Play five hands of blackjack with letters as cards. Beat the house and create the highest scoring words from the letters in your hand.</p>
+      <p>A daily blackjack word game. Play five hands and build high-scoring words to beat the house.</p>
       <section class="wb-instructions" aria-labelledby="wb-instructions-title">
         <h3 id="wb-instructions-title">How to play</h3>
         <p><strong>Hit</strong> to draw a tile. If all your tiles total more than 21, you bust.</p>
         <p><strong>Stand</strong> to play a word of at least two letters. Only the tiles in your word count against the house.</p>
         <p>The house draws below 17 and scores all its tiles. You win if your word beats that total or the house busts.</p>
         <p>Each played word earns its score plus 1 point per letter. Busts earn zero. Your Total Daily Score adds 11 points per win to your Daily Word Score.</p>
-        <p id="wb-ace-rule">A wild ace (★) can be any letter.</p>
+        <p id="wb-ace-rule">An ace (★) can be any letter.</p>
       </section>
     </header>
 
@@ -6191,7 +6191,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
   function makeCard(tag, letter) {
     const tileValue = tilePoints(letter);
     const card = document.createElement(tag);
-    card.setAttribute("aria-label", letter === wild ? "Wild ace, any letter, 1 or 11 points" : `${letter}, ${tileValue} points`);
+    card.setAttribute("aria-label", letter === wild ? "Ace, any letter, 1 or 11 points" : `${letter}, ${tileValue} points`);
     card.textContent = letter === wild ? "★" : letter;
 
     const value = document.createElement("span");
@@ -6620,7 +6620,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     const word = draft.toUpperCase();
     let message = "";
     if (draft.includes("?")) {
-      message = "Replace each ? with a letter for the wild ace.";
+      message = "Replace each ? with a letter for the ace.";
     } else if (!/^[A-Za-z]{2,11}$/.test(draft)) {
       message = "Enter a word of at least two letters.";
     } else if (draftCards === null || !fitsWord(word, draftCards)) {
