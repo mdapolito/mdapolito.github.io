@@ -6326,7 +6326,7 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     if (!complete) return;
 
     const rows = Array.from(recapHands.children, row => {
-      if (row.querySelector(".wb-recap-bust")) return "🟤 Bust";
+      if (row.querySelector(".wb-recap-bust")) return "B 🟤";
       const tiles = row.querySelectorAll(".wb-recap-pancake").length;
       const outcome = row.querySelector(".wb-recap-outcome").textContent;
       const word = tiles ? "🥞".repeat(tiles) : row.firstElementChild.textContent;
