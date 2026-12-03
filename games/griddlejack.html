@@ -6311,30 +6311,18 @@ AS 8ING 8S 4IER 6S 7T 5N 6DOORS 6G 6S 4OUT 7S 4STAND 9S 6OOD 4Y 3ING 3LESS 7LY 7
     receiptText = "";
     if (!complete) return;
 
-    const hands = Array.from(recapHands.children, row => {
-      if (row.querySelector(".wb-recap-bust")) return { text: "🟤 Bust" };
+    const rows = Array.from(recapHands.children, row => {
+      if (row.querySelector(".wb-recap-bust")) return "🟤 Bust";
       const tiles = row.querySelectorAll(".wb-recap-pancake").length;
-      const label = row.firstElementChild.textContent;
       const outcome = row.querySelector(".wb-recap-outcome").textContent;
-      return {
-        text: tiles ? "🥞".repeat(tiles) : label,
-        width: tiles ? tiles * 2 : label.length,
-        outcome
-      };
+      const word = tiles ? "🥞".repeat(tiles) : row.firstElementChild.textContent;
+      return `${outcome} ${word}`;
     });
-    const handWidth = Math.max(...hands.map(hand => hand.width ?? 0));
-    const rows = hands.map(({ text, width, outcome }) => {
-      if (!outcome) return text;
-      const padding = handWidth - width;
-      // Use one full-width space for each missing pancake column.
-      return text + "\u3000".repeat(Math.floor(padding / 2)) + " ".repeat(2 + padding % 2) + outcome;
-    });
-    const heading = "Griddlejack · Daily Receipt";
     const total = `Total Daily Score: ${recapPoints.textContent}`;
-    const divider = "─".repeat(Math.max(heading.length, handWidth + 3, total.length));
+    const divider = "────────────";
     receiptText = [
-      heading,
-      recapDate.textContent,
+      `Griddlejack · ${recapDate.textContent}`,
+      "DAILY RECEIPT",
       divider,
       ...rows,
       divider,
