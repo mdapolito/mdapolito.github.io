@@ -35,9 +35,17 @@
     }
 
     h1 {
-      margin: 0 0 clamp(2rem, 6vw, 3rem);
+      margin: 0 0 0.6rem;
       font: 400 clamp(2.65rem, 8vw, 4.75rem)/1.04 Georgia, serif;
       letter-spacing: -0.045em;
+    }
+
+    .profile-link {
+      margin: 0 0 clamp(2rem, 6vw, 3rem);
+    }
+
+    .profile-link a {
+      color: var(--accent);
     }
 
     [role="tablist"] {
@@ -93,6 +101,7 @@
 <body>
   <main>
     <h1>Michael Dapolito</h1>
+    <p class="profile-link"><a href="https://scholar.google.com/citations?user=_AeIfGEAAAAJ&amp;hl=en">Google Scholar</a></p>
     <div role="tablist" aria-label="Website sections">
       <button type="button" role="tab" id="research-tab" aria-controls="research" aria-selected="true">Research</button>
       <button type="button" role="tab" id="publications-tab" aria-controls="publications" aria-selected="false" tabindex="-1">Publications</button>
