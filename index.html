@@ -40,12 +40,31 @@
       letter-spacing: -0.045em;
     }
 
+    .intro {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.125rem, 2.5vw, 1.375rem);
+      line-height: 1.5;
+    }
+
     .profile-link {
       margin: 0 0 clamp(2rem, 6vw, 3rem);
     }
 
     .profile-link a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0 1rem;
+      border: 1px solid var(--accent);
+      border-radius: 999px;
       color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .profile-link a:hover {
+      background: var(--accent);
+      color: var(--background);
     }
 
     [role="tablist"] {
@@ -74,6 +93,7 @@
       border-bottom-color: currentColor;
     }
 
+    .profile-link a:focus-visible,
     [role="tab"]:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 3px;
@@ -87,11 +107,13 @@
 <body>
   <main>
     <h1>Michael Dapolito</h1>
+    <p class="intro">Welcome! I am a physics PhD student working in experimental condensed matter at Columbia University.</p>
     <p class="profile-link"><a href="https://scholar.google.com/citations?user=_AeIfGEAAAAJ&amp;hl=en">Google Scholar</a></p>
     <div role="tablist" aria-label="Website sections">
       <button type="button" role="tab" id="research-tab" aria-controls="research" aria-selected="true">Research</button>
       <button type="button" role="tab" id="publications-tab" aria-controls="publications" aria-selected="false" tabindex="-1">Publications</button>
       <button type="button" role="tab" id="games-tab" aria-controls="games" aria-selected="false" tabindex="-1">Games</button>
+      <button type="button" role="tab" id="photos-tab" aria-controls="photos" aria-selected="false" tabindex="-1">Photos</button>
       <button type="button" role="tab" id="misc-tab" aria-controls="misc" aria-selected="false" tabindex="-1">Misc.</button>
     </div>
     <section role="tabpanel" id="research" aria-labelledby="research-tab"></section>
@@ -99,6 +121,7 @@
     <section role="tabpanel" id="games" aria-labelledby="games-tab" hidden>
       <p><a href="https://griddlejack.com/">Play Griddlejack</a></p>
     </section>
+    <section role="tabpanel" id="photos" aria-labelledby="photos-tab" hidden></section>
     <section role="tabpanel" id="misc" aria-labelledby="misc-tab" hidden></section>
   </main>
   <script>
