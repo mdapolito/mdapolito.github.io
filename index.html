@@ -79,21 +79,7 @@
       outline-offset: 3px;
     }
 
-    #misc details {
-      margin-top: 1rem;
-    }
-
-    #misc summary {
-      width: fit-content;
-      cursor: pointer;
-      font-weight: 550;
-    }
-
-    #misc details p {
-      margin: 0.5rem 0 0 1.25rem;
-    }
-
-    #misc a {
+    #games a {
       color: var(--accent);
     }
   </style>
@@ -105,16 +91,15 @@
     <div role="tablist" aria-label="Website sections">
       <button type="button" role="tab" id="research-tab" aria-controls="research" aria-selected="true">Research</button>
       <button type="button" role="tab" id="publications-tab" aria-controls="publications" aria-selected="false" tabindex="-1">Publications</button>
+      <button type="button" role="tab" id="games-tab" aria-controls="games" aria-selected="false" tabindex="-1">Games</button>
       <button type="button" role="tab" id="misc-tab" aria-controls="misc" aria-selected="false" tabindex="-1">Misc.</button>
     </div>
     <section role="tabpanel" id="research" aria-labelledby="research-tab"></section>
     <section role="tabpanel" id="publications" aria-labelledby="publications-tab" hidden></section>
-    <section role="tabpanel" id="misc" aria-labelledby="misc-tab" hidden>
-      <details>
-        <summary>Games</summary>
-        <p><a href="https://griddlejack.com/">Play Griddlejack</a></p>
-      </details>
+    <section role="tabpanel" id="games" aria-labelledby="games-tab" hidden>
+      <p><a href="https://griddlejack.com/">Play Griddlejack</a></p>
     </section>
+    <section role="tabpanel" id="misc" aria-labelledby="misc-tab" hidden></section>
   </main>
   <script>
     const tablist = document.querySelector('[role="tablist"]');
